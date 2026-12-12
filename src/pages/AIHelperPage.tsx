@@ -95,9 +95,6 @@ Arun Das as Ravi - 6:00 AM`}
 
         {/* Bottom Actions */}
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <span className="text-sm text-slate-400">
-            {text.length.toLocaleString()} / 10,000 characters
-          </span>
 
           <button
             type="button"
@@ -120,8 +117,7 @@ Arun Das as Ravi - 6:00 AM`}
         </div>
 
         <p className="text-xs text-slate-500">
-          Your text is sent to OpenAI for processing. Review the
-          generated details before saving.
+          Review the generated details before saving.
         </p>
       </div>
     </div>
