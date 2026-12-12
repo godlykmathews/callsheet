@@ -1,21 +1,26 @@
 export interface Scene {
   id: string;
-  sceneNumber: string; //1,1A,2,2B
+  sceneNumber: string;
   description: string;
   time: string;
 }
 
-export interface Cast {
+export interface CastMember {
   id: string;
   name: string;
   character: string;
+}
+
+export interface CastCall {
+  castId: string;
   callTime: string;
 }
 
 export interface CallSheet {
+  id: string;
   date: string;
   location: string;
   generalCallTime: string;
   scenes: Scene[];
-  cast: Cast[];
+  cast: CastCall[];
 }
