@@ -4,7 +4,6 @@ import {
   Users,
   Clapperboard,
   Download,
-  Share2,
   Pencil,
 } from "lucide-react";
 
@@ -41,7 +40,6 @@ export default function CallSheetPreview({
   data,
   onEdit,
   onExport,
-  onShare,
 }: Props) {
   const sortedCast = sortByTime(data.cast, (member) => member.callTime);
   const sortedScenes = sortByTime(data.scenes, (scene) => scene.time);
@@ -73,17 +71,6 @@ export default function CallSheetPreview({
             className="rounded-lg border border-gray-300 p-2 text-[#904F7D] transition-colors hover:bg-[#F8EFF5] disabled:cursor-not-allowed"
           >
             <Download size={18} />
-          </button>
-
-          <button
-            type="button"
-            title="Share"
-            aria-label="Share call sheet"
-            onClick={onShare}
-            disabled={!onShare}
-            className="rounded-lg border border-gray-300 p-2 text-[#904F7D] transition-colors hover:bg-[#F8EFF5] disabled:cursor-not-allowed"
-          >
-            <Share2 size={18} />
           </button>
 
           <button
