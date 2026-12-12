@@ -11,8 +11,7 @@ export interface CastMember {
   character: string;
 }
 
-export interface CastCall {
-  castId: string;
+export interface Cast extends CastMember {
   callTime: string;
 }
 
@@ -22,5 +21,5 @@ export interface CallSheet {
   location: string;
   generalCallTime: string;
   scenes: Scene[];
-  cast: CastCall[];
+  cast: Cast[];
 }

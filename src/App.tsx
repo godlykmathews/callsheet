@@ -1,14 +1,24 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import AppLayout from "./components/layout/AppLayout";
+
 import CallSheetsPage from "./pages/CallSheetsPage";
+import CallSheetEditorPage from "./pages/CallSheetEditorPage";
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<CallSheetsPage />} />
+          <Route
+            path="/"
+            element={<CallSheetsPage />}
+          />
+
+          <Route
+            path="/callsheets/new"
+            element={<CallSheetEditorPage />}
+          />
 
           <Route
             path="/cast"

@@ -1,129 +1,48 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Plus, Files } from "lucide-react";
 
 import CallSheetCard from "../components/callsheet/CallSheetCard";
 import CallSheetPreview from "../components/callsheet/CallSheetPreview";
 
-// Mock Cast Data
-const mockCast = [
-  {
-    id: "1",
-    name: "Maya Nair",
-    character: "Leela",
-    callTime: "05:45",
-  },
-  {
-    id: "2",
-    name: "Arun Das",
-    character: "Ravi",
-    callTime: "06:00",
-  },
-  {
-    id: "3",
-    name: "Anjali Paul",
-    character: "Meera",
-    callTime: "07:15",
-  },
-  {
-    id: "4",
-    name: "Rahul Varma",
-    character: "Arjun",
-    callTime: "08:30",
-  },
-  {
-    id: "5",
-    name: "Sara Thomas",
-    character: "Nina",
-    callTime: "09:00",
-  },
-  {
-    id: "6",
-    name: "Joel Kurian",
-    character: "Dev",
-    callTime: "10:00",
-  },
-];
-
-// Mock Scene Data
-const mockScenes = [
-  {
-    id: "1",
-    sceneNumber: "8",
-    description: "Leela finds the letter",
-    time: "07:15",
-  },
-  {
-    id: "2",
-    sceneNumber: "3A",
-    description: "Packing the bag",
-    time: "09:30",
-  },
-  {
-    id: "3",
-    sceneNumber: "11",
-    description: "Leaving the house",
-    time: "13:15",
-  },
-  {
-    id: "4",
-    sceneNumber: "12",
-    description: "Meeting at the station",
-    time: "15:30",
-  },
-  {
-    id: "5",
-    sceneNumber: "14",
-    description: "Evening conversation",
-    time: "17:00",
-  },
-];
-
-// Mock Call Sheets
-const mockCallSheets = [
-  {
-    id: "1",
-    date: "2027-01-17",
-    location: "Canal House, Kottayam",
-    generalCallTime: "06:30",
-    scenes: mockScenes.slice(0, 3),
-    cast: mockCast.slice(0, 2),
-  },
-  {
-    id: "2",
-    date: "2027-01-18",
-    location: "Lake Road, Kumarakom",
-    generalCallTime: "05:45",
-    scenes: mockScenes.slice(1, 5),
-    cast: mockCast.slice(0, 3),
-  },
-  {
-    id: "3",
-    date: "2027-01-19",
-    location: "Old Market, Kottayam",
-    generalCallTime: "08:00",
-    scenes: mockScenes,
-    cast: mockCast,
-  },
-  {
-    id: "4",
-    date: "2027-01-20",
-    location: "Hill View, Vagamon",
-    generalCallTime: "07:15",
-    scenes: mockScenes.slice(3, 5),
-    cast: mockCast.slice(2, 6),
-  },
-];
+import { getCallSheets, saveCallSheets } from "../utils/storage";
+import type { CallSheet } from "../types";
 
 export default function CallSheetsPage() {
-  const [sheets, setSheets] = useState(mockCallSheets);
+  const navigate = useNavigate();
+
+  // Load call sheets from localStorage
+  const [sheets, setSheets] = useState<CallSheet[] | null>(() => {
+    try {
+      return getCallSheets();
+    } catch {
+      return null;
+    }
+  });
 
   const [selectedId, setSelectedId] = useState<string | undefined>(
-    mockCallSheets[0]?.id
+    sheets?.[0]?.id
   );
+
+  const [error, setError] = useState("");
+
+  // Handle storage loading failure
+  if (sheets === null) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-600">
+        Unable to load saved call sheets. Please check your browser storage.
+      </div>
+    );
+  }
 
   // Find selected call sheet
   const selectedSheet =
     sheets.find((sheet) => sheet.id === selectedId) ?? sheets[0];
+
+  // Create new call sheet
+  const handleCreate = () => {
+    navigate("/callsheets/new");
+  };
 
   // Duplicate call sheet
   const handleDuplicate = (id: string) => {
@@ -131,13 +50,21 @@ export default function CallSheetsPage() {
 
     if (!sheet) return;
 
-    const duplicate = {
+    const duplicate: CallSheet = {
       ...structuredClone(sheet),
       id: crypto.randomUUID(),
     };
 
-    setSheets((prev) => [duplicate, ...prev]);
-    setSelectedId(duplicate.id);
+    const updatedSheets = [duplicate, ...sheets];
+
+    try {
+      saveCallSheets(updatedSheets);
+      setSheets(updatedSheets);
+      setSelectedId(duplicate.id);
+      setError("");
+    } catch {
+      setError("Unable to duplicate the call sheet.");
+    }
   };
 
   // Delete call sheet
@@ -148,15 +75,26 @@ export default function CallSheetsPage() {
 
     if (!confirmed) return;
 
-    setSheets((prev) => prev.filter((sheet) => sheet.id !== id));
+    const updatedSheets = sheets.filter((sheet) => sheet.id !== id);
+
+    try {
+      saveCallSheets(updatedSheets);
+      setSheets(updatedSheets);
+
+      if (selectedSheet?.id === id) {
+        setSelectedId(updatedSheets[0]?.id);
+      }
+
+      setError("");
+    } catch {
+      setError("Unable to delete the call sheet.");
+    }
   };
 
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.5fr_1fr]">
-
       {/* Left Section - Call Sheets */}
       <div className="min-w-0 space-y-6">
-
         {/* Page Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-3xl font-bold tracking-tight text-[#1C2D40]">
@@ -165,17 +103,28 @@ export default function CallSheetsPage() {
 
           <button
             type="button"
-            disabled
-            className="flex items-center gap-2 rounded-xl bg-[#904F7D] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#783F69] disabled:cursor-not-allowed"
+            onClick={handleCreate}
+            className="flex items-center gap-2 rounded-xl bg-[#904F7D] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#783F69]"
           >
             <Plus size={20} />
             New call sheet
           </button>
         </div>
 
-        {/* Call Sheet Cards */}
+        {/* Error Message */}
+        {error && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600"
+          >
+            {error}
+          </div>
+        )}
+
+        {/* Call Sheet List */}
         <div className="space-y-4">
           {sheets.length === 0 ? (
+            /* Empty State */
             <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center">
               <div className="rounded-full bg-[#F8EFF5] p-4">
                 <Files
@@ -192,8 +141,18 @@ export default function CallSheetsPage() {
               <p className="text-sm text-slate-500">
                 Create your first call sheet to get started.
               </p>
+
+              <button
+                type="button"
+                onClick={handleCreate}
+                className="mt-2 flex items-center gap-2 rounded-xl bg-[#904F7D] px-5 py-3 text-sm font-semibold text-white hover:bg-[#783F69]"
+              >
+                <Plus size={18} />
+                Create call sheet
+              </button>
             </div>
           ) : (
+            /* Call Sheet Cards */
             sheets.map((sheet) => (
               <CallSheetCard
                 key={sheet.id}
@@ -220,12 +179,17 @@ export default function CallSheetsPage() {
         {selectedSheet ? (
           <CallSheetPreview data={selectedSheet} />
         ) : (
+          /* Empty Preview */
           <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center">
             <Files
               size={36}
               strokeWidth={1.5}
               className="text-slate-400"
             />
+
+            <h2 className="text-lg font-semibold text-[#1C2D40]">
+              No preview available
+            </h2>
 
             <p className="text-sm text-slate-500">
               Select a call sheet to preview.
