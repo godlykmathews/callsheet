@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Plus, Files } from "lucide-react";
 
@@ -6,6 +6,7 @@ import CallSheetCard from "../components/callsheet/CallSheetCard";
 import CallSheetPreview from "../components/callsheet/CallSheetPreview";
 
 import { getCallSheets, saveCallSheets } from "../utils/storage";
+import { sortCallSheets } from "../utils/time";
 
 import type { CallSheet } from "../types";
 
@@ -22,9 +23,15 @@ export default function CallSheetsPage() {
     }
   });
 
+  // Keep storage order separate from the displayed list.
+  const sortedSheets = useMemo(
+    () => (sheets ? sortCallSheets(sheets) : []),
+    [sheets]
+  );
+
   // Restore selected sheet after creating or editing
   const [selectedId, setSelectedId] = useState<string | undefined>(
-    location.state?.selectedId ?? sheets?.[0]?.id
+    location.state?.selectedId
   );
 
   const [error, setError] = useState("");
@@ -45,7 +52,7 @@ export default function CallSheetsPage() {
 
   // Find selected call sheet
   const selectedSheet =
-    sheets.find((sheet) => sheet.id === selectedId) ?? sheets[0];
+    sortedSheets.find((sheet) => sheet.id === selectedId) ?? sortedSheets[0];
 
   // Create new call sheet
   const handleCreate = () => {
@@ -97,7 +104,7 @@ export default function CallSheetsPage() {
       setSheets(updatedSheets);
 
       if (selectedSheet?.id === id) {
-        setSelectedId(updatedSheets[0]?.id);
+        setSelectedId(undefined);
       }
 
       setError("");
@@ -190,7 +197,7 @@ export default function CallSheetsPage() {
             </div>
           ) : (
             /* Call Sheet Cards */
-            sheets.map((sheet) => (
+            sortedSheets.map((sheet) => (
               <CallSheetCard
                 key={sheet.id}
                 sheet={{
