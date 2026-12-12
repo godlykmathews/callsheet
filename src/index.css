@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    @apply min-h-screen bg-gray-50 text-gray-900 antialiased;
+  }
+
+  button {
+    @apply cursor-pointer transition-colors;
+  }
+
+  input {
+    @apply text-base transition-colors;
+  }
+
+  input:focus {
+    @apply outline-none border-black ring-1 ring-black;
+  }
+
+  button:focus-visible {
+    @apply outline-2 outline-offset-2 outline-black;
+  }
+}
