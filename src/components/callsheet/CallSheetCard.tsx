@@ -21,7 +21,7 @@ interface CallSheetSummary {
 
 interface Props {
   sheet: CallSheetSummary;
-  isSelected: boolean;
+  isSelected?: boolean;
   onSelect: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -75,10 +75,10 @@ export default function CallSheetCard({
         type="button"
         onClick={onSelect}
         aria-pressed={isSelected}
-        className="flex min-w-0 flex-1 items-center gap-4 p-4 text-left sm:gap-5 sm:p-6"
+        className="flex min-w-0 flex-1 items-center gap-3 py-4 pr-1 pl-3 text-left sm:gap-5 sm:p-6"
       >
         {/* Date Block */}
-        <div className="flex h-20 w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-[#F3E4EF] text-[#904F7D] sm:w-20">
+        <div className="flex h-20 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-[#F3E4EF] text-[#904F7D] sm:w-20">
           <span className="text-sm font-bold uppercase tracking-wide">
             {month}
           </span>
@@ -91,26 +91,26 @@ export default function CallSheetCard({
 
         {/* Shoot Details */}
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-base font-bold text-[#1C2D40] sm:text-xl">
+          <h2 className="text-base font-bold text-[#1C2D40] max-xl:line-clamp-2 max-xl:wrap-anywhere sm:text-xl xl:truncate">
             {sheet.location}
           </h2>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600">
-            <span className="flex items-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-slate-600 sm:mt-3 sm:gap-x-4 sm:gap-y-2">
+            <span className="flex items-center gap-1 max-sm:w-full sm:gap-2">
               <Clock size={17} strokeWidth={1.8} />
               {formatTime(sheet.generalCallTime)}
             </span>
 
             <span className="hidden sm:inline">•</span>
 
-            <span className="flex items-center gap-2">
+            <span className="flex items-center gap-1 sm:gap-2">
               <Clapperboard size={17} strokeWidth={1.8} />
               {sheet.sceneCount} {sheet.sceneCount === 1 ? "scene" : "scenes"}
             </span>
 
             <span className="hidden sm:inline">•</span>
 
-            <span className="flex items-center gap-2">
+            <span className="flex items-center gap-1 sm:gap-2">
               <Users size={17} strokeWidth={1.8} />
               {sheet.castCount} cast
             </span>
@@ -121,7 +121,7 @@ export default function CallSheetCard({
       {/* Three-dot Menu */}
       <div
         ref={menuRef}
-        className="relative mr-3 sm:mr-5"
+        className="relative mr-1 sm:mr-5"
         onKeyDown={(e) => {
           if (e.key === "Escape") setMenuOpen(false);
         }}
@@ -131,7 +131,7 @@ export default function CallSheetCard({
           aria-label="Call sheet options"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen(!menuOpen)}
-          className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-gray-200/60"
+          className="rounded-lg p-2.5 text-slate-600 transition-colors hover:bg-gray-200/60 xl:p-2"
         >
           <Ellipsis size={24} />
         </button>
@@ -144,7 +144,7 @@ export default function CallSheetCard({
                 setMenuOpen(false);
                 onDuplicate();
               }}
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-700 hover:bg-gray-100"
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-slate-700 hover:bg-gray-100 xl:py-2.5"
             >
               <Copy size={16} />
               Duplicate
@@ -156,7 +156,7 @@ export default function CallSheetCard({
                 setMenuOpen(false);
                 onDelete();
               }}
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-red-600 hover:bg-red-50"
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-red-600 hover:bg-red-50 xl:py-2.5"
             >
               <Trash2 size={16} />
               Delete

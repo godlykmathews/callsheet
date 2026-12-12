@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   CalendarDays,
   MapPin,
@@ -9,38 +10,38 @@ import {
 
 import { formatTime, sortByTime } from "../../utils/time";
 
-interface PreviewCast {
-  id: string;
-  name: string;
-  character: string;
-  callTime: string;
-}
-
-interface PreviewScene {
-  id: string;
-  sceneNumber: string;
-  description: string;
-  time: string;
-}
+import type { CallSheet } from "../../types";
 
 interface Props {
-  data: {
-    date: string;
-    location: string;
-    generalCallTime: string;
-    cast: PreviewCast[];
-    scenes: PreviewScene[];
-  };
-  onEdit?: () => void;
-  onExport?: () => void;
-  onShare?: () => void;
+  data: CallSheet;
+  onEdit: () => void;
+  detail?: boolean;
 }
 
 export default function CallSheetPreview({
   data,
   onEdit,
-  onExport,
+  detail = false,
 }: Props) {
+  const [isExporting, setIsExporting] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleExport = async () => {
+    if (isExporting) return;
+
+    try {
+      setIsExporting(true);
+      setError("");
+      const { exportCallSheetPDF } = await import("../../utils/export");
+      exportCallSheetPDF(data);
+    } catch (error) {
+      console.error("PDF export failed:", error);
+      setError("Unable to export the call sheet. Please try again.");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const sortedCast = sortByTime(data.cast, (member) => member.callTime);
   const sortedScenes = sortByTime(data.scenes, (scene) => scene.time);
 
@@ -53,63 +54,69 @@ export default function CallSheetPreview({
       })
     : "Date not set";
 
+  const location = data.location || "Location not set";
+  const SectionHeading = detail ? "h2" : "h3";
+  const actions = (
+    <div className="flex items-center justify-end gap-2">
+      <button
+        type="button"
+        title={detail ? "Download PDF" : "Export"}
+        aria-label={detail ? "Download PDF" : "Export call sheet"}
+        onClick={handleExport}
+        disabled={isExporting}
+        className="flex items-center justify-center gap-2 rounded-lg border border-gray-300 p-2 text-sm font-semibold text-[#904F7D] transition-colors hover:bg-[#F8EFF5] disabled:cursor-not-allowed max-sm:flex-1 max-xl:min-h-11 sm:max-xl:px-4"
+      >
+        <Download size={18} />
+        {detail && "Download PDF"}
+      </button>
+
+      <button
+        type="button"
+        onClick={onEdit}
+        className="flex items-center justify-center gap-2 rounded-lg bg-[#904F7D] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#783F69] max-xl:min-h-11"
+      >
+        <Pencil size={16} />
+        Edit
+      </button>
+    </div>
+  );
+
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-bold tracking-tight text-[#1C2D40]">
-          Preview
-        </h2>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            title="Export"
-            aria-label="Export call sheet"
-            onClick={onExport}
-            disabled={!onExport}
-            className="rounded-lg border border-gray-300 p-2 text-[#904F7D] transition-colors hover:bg-[#F8EFF5] disabled:cursor-not-allowed"
-          >
-            <Download size={18} />
-          </button>
-
-          <button
-            type="button"
-            onClick={onEdit}
-            disabled={!onEdit}
-            className="flex items-center gap-2 rounded-lg bg-[#904F7D] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#783F69] disabled:cursor-not-allowed"
-          >
-            <Pencil size={16} />
-            Edit
-          </button>
+    <div className="rounded-2xl border border-gray-200 bg-white p-4 wrap-anywhere sm:p-6">
+      {detail ? (
+        <h1 className="text-2xl font-bold tracking-tight text-[#1C2D40] sm:text-3xl">
+          {location}
+        </h1>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl font-bold tracking-tight text-[#1C2D40]">
+            Preview
+          </h2>
+          {actions}
         </div>
-      </div>
+      )}
 
       {/* Shoot Details */}
-      <div className="mt-6 space-y-3">
+      <div className="mt-3 space-y-3 xl:mt-6">
         <div className="flex items-center gap-3">
           <CalendarDays
             size={20}
             strokeWidth={1.8}
             className="shrink-0 text-[#904F7D]"
           />
-
-          <span className="text-slate-800">
-            {formattedDate}
-          </span>
+          <span className="text-slate-800">{formattedDate}</span>
         </div>
 
-        <div className="flex items-center gap-3">
-          <MapPin
-            size={20}
-            strokeWidth={1.8}
-            className="shrink-0 text-[#904F7D]"
-          />
-
-          <span className="break-words text-slate-800">
-            {data.location || "Location not set"}
-          </span>
-        </div>
+        {!detail && (
+          <div className="flex items-center gap-3">
+            <MapPin
+              size={20}
+              strokeWidth={1.8}
+              className="shrink-0 text-[#904F7D]"
+            />
+            <span className="text-slate-800">{location}</span>
+          </div>
+        )}
       </div>
 
       {/* General Call Time */}
@@ -123,6 +130,20 @@ export default function CallSheetPreview({
         </p>
       </div>
 
+      {detail && <div className="mt-4">{actions}</div>}
+
+      {isExporting && (
+        <p role="status" className="mt-3 text-center text-sm font-medium text-[#904F7D]">
+          Generating PDF...
+        </p>
+      )}
+
+      {error && (
+        <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+          {error}
+        </p>
+      )}
+
       {/* Cast Calls */}
       <section className="mt-6">
         <div className="mb-2 flex items-center gap-3">
@@ -132,9 +153,9 @@ export default function CallSheetPreview({
             className="text-[#904F7D]"
           />
 
-          <h3 className="text-xl font-bold text-[#1C2D40]">
+          <SectionHeading className="text-xl font-bold text-[#1C2D40]">
             Cast calls
-          </h3>
+          </SectionHeading>
         </div>
 
         {sortedCast.length === 0 ? (
@@ -149,11 +170,11 @@ export default function CallSheetPreview({
                 className="flex items-center justify-between gap-4 py-3"
               >
                 <div className="min-w-0">
-                  <p className="break-words font-semibold text-[#1C2D40]">
+                  <p className="font-semibold text-[#1C2D40]">
                     {member.name}
                   </p>
 
-                  <p className="break-words text-sm text-slate-500">
+                  <p className="text-sm text-slate-500">
                     {member.character}
                   </p>
                 </div>
@@ -176,9 +197,9 @@ export default function CallSheetPreview({
             className="text-[#904F7D]"
           />
 
-          <h3 className="text-xl font-bold text-[#1C2D40]">
+          <SectionHeading className="text-xl font-bold text-[#1C2D40]">
             Scenes
-          </h3>
+          </SectionHeading>
         </div>
 
         {sortedScenes.length === 0 ? (
@@ -190,14 +211,14 @@ export default function CallSheetPreview({
             {sortedScenes.map((scene) => (
               <div
                 key={scene.id}
-                className="flex items-center justify-between gap-4 py-3"
+                className="grid grid-cols-[1fr_auto] items-center gap-x-4 py-3 sm:flex sm:justify-between"
               >
-                <div className="min-w-0">
+                <div className="contents min-w-0 sm:block">
                   <p className="text-sm font-bold text-[#904F7D]">
                     Scene {scene.sceneNumber}
                   </p>
 
-                  <p className="mt-0.5 break-words text-slate-800">
+                  <p className="col-span-2 row-start-2 mt-0.5 text-slate-800">
                     {scene.description}
                   </p>
                 </div>

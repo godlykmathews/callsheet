@@ -1,18 +1,30 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Plus, Files } from "lucide-react";
 
 import CallSheetCard from "../components/callsheet/CallSheetCard";
 import CallSheetPreview from "../components/callsheet/CallSheetPreview";
 
+import { useIsDesktop } from "../hooks/useIsDesktop";
 import { getCallSheets, saveCallSheets } from "../utils/storage";
 import { sortCallSheets } from "../utils/time";
 
 import type { CallSheet } from "../types";
 
+let listPosition: { key: string; top: number } | undefined;
+
 export default function CallSheetsPage() {
   const navigate = useNavigate();
   const location = useLocation();
+
+  const isDesktop = useIsDesktop();
+
+  // Restore only the history entry that opened a detail page.
+  useLayoutEffect(() => {
+    if (listPosition?.key === location.key) {
+      window.scrollTo(0, listPosition.top);
+    }
+  }, [location.key]);
 
   // Load call sheets from localStorage
   const [sheets, setSheets] = useState<CallSheet[] | null>(() => {
@@ -35,7 +47,6 @@ export default function CallSheetsPage() {
   );
 
   const [error, setError] = useState("");
-  const [isExporting, setIsExporting] = useState(false);
 
   // Handle storage loading failure
   if (sheets === null) {
@@ -53,6 +64,16 @@ export default function CallSheetsPage() {
   // Find selected call sheet
   const selectedSheet =
     sortedSheets.find((sheet) => sheet.id === selectedId) ?? sortedSheets[0];
+
+  const handleSelect = (id: string) => {
+    if (isDesktop) {
+      setSelectedId(id);
+      return;
+    }
+
+    listPosition = { key: location.key, top: window.scrollY };
+    navigate(`/callsheets/${id}`, { state: { fromDashboard: true } });
+  };
 
   // Create new call sheet
   const handleCreate = () => {
@@ -113,42 +134,20 @@ export default function CallSheetsPage() {
     }
   };
 
-  // Export call sheet as PDF
-  const handleExport = async () => {
-    if (!selectedSheet || isExporting) return;
-
-    try {
-      setIsExporting(true);
-      setError("");
-
-      const { exportCallSheetPDF } = await import("../utils/export");
-
-      exportCallSheetPDF(selectedSheet);
-    } catch (error) {
-      console.error("PDF export failed:", error);
-
-      setError(
-        "Unable to export the call sheet. Please try again."
-      );
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.5fr_1fr]">
       {/* Left Section - Call Sheets */}
       <div className="min-w-0 space-y-6">
         {/* Page Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl font-bold tracking-tight text-[#1C2D40]">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl text-[#1C2D40]">
             Call sheets
           </h1>
 
           <button
             type="button"
             onClick={handleCreate}
-            className="flex items-center gap-2 rounded-xl bg-[#904F7D] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#783F69]"
+            className="flex items-center gap-1.5 rounded-xl bg-[#904F7D] px-3 py-3 sm:gap-2 sm:px-5 text-sm font-semibold text-white transition-colors hover:bg-[#783F69]"
           >
             <Plus size={20} />
             New call sheet
@@ -208,8 +207,8 @@ export default function CallSheetsPage() {
                   sceneCount: sheet.scenes.length,
                   castCount: sheet.cast.length,
                 }}
-                isSelected={selectedSheet?.id === sheet.id}
-                onSelect={() => setSelectedId(sheet.id)}
+                isSelected={isDesktop ? selectedSheet?.id === sheet.id : undefined}
+                onSelect={() => handleSelect(sheet.id)}
                 onDuplicate={() => handleDuplicate(sheet.id)}
                 onDelete={() => handleDelete(sheet.id)}
               />
@@ -219,44 +218,33 @@ export default function CallSheetsPage() {
       </div>
 
       {/* Right Section - Call Sheet Preview */}
-      <div className="min-w-0 xl:sticky xl:top-8 xl:self-start">
-        {selectedSheet ? (
-          <div className="space-y-3">
+      {isDesktop && (
+        <div className="sticky top-8 min-w-0 self-start">
+          {selectedSheet ? (
             <CallSheetPreview
               data={selectedSheet}
               onEdit={() => handleEdit(selectedSheet.id)}
-              onExport={handleExport}
             />
+          ) : (
+            /* Empty Preview */
+            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center">
+              <Files
+                size={36}
+                strokeWidth={1.5}
+                className="text-slate-400"
+              />
 
-            {/* Export Loading State */}
-            {isExporting && (
-              <p
-                role="status"
-                className="text-center text-sm font-medium text-[#904F7D]"
-              >
-                Generating PDF...
+              <h2 className="text-lg font-semibold text-[#1C2D40]">
+                No preview available
+              </h2>
+
+              <p className="text-sm text-slate-500">
+                Select a call sheet to preview.
               </p>
-            )}
-          </div>
-        ) : (
-          /* Empty Preview */
-          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center">
-            <Files
-              size={36}
-              strokeWidth={1.5}
-              className="text-slate-400"
-            />
-
-            <h2 className="text-lg font-semibold text-[#1C2D40]">
-              No preview available
-            </h2>
-
-            <p className="text-sm text-slate-500">
-              Select a call sheet to preview.
-            </p>
-          </div>
-        )}
-      </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

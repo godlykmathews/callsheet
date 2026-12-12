@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import AppLayout from "./components/layout/AppLayout";
 
 import CallSheetsPage from "./pages/CallSheetsPage";
+import CallSheetViewPage from "./pages/CallSheetViewPage";
 import CallSheetEditorPage from "./pages/CallSheetEditorPage";
 import CastPage from "./pages/CastPage";
 import AIHelperPage from "./pages/AIHelperPage";
@@ -20,6 +21,11 @@ export default function App() {
           <Route
             path="/callsheets/new"
             element={<CallSheetEditorPage />}
+          />
+
+          <Route
+            path="/callsheets/:id?"
+            element={<CallSheetViewPage />}
           />
 
           <Route

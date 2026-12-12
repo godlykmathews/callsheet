@@ -12,6 +12,7 @@ import {
 import ShootDetails from "../components/callsheet/ShootDetails";
 import SceneForm from "../components/callsheet/SceneForm";
 import CastForm from "../components/callsheet/CastForm";
+import { useIsDesktop } from "../hooks/useIsDesktop";
 
 import {
   createCallSheet,
@@ -40,8 +41,10 @@ export default function CallSheetEditorPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams();
+  const isDesktop = useIsDesktop();
 
   const isEditing = Boolean(id);
+  const returnToDetail = isEditing && (!isDesktop || location.state?.fromDetail);
 
   // Get AI-generated data from navigation state
   const generatedSheet = location.state?.generatedSheet as
@@ -171,6 +174,16 @@ export default function CallSheetEditorPage() {
     return newMember;
   };
 
+  const returnFromEditor = (selectedId?: string) => {
+    if (returnToDetail && location.state?.fromDetail) {
+      navigate(-1);
+    } else if (returnToDetail) {
+      navigate(`/callsheets/${id}`, { replace: true });
+    } else {
+      navigate("/", { replace: true, state: { selectedId } });
+    }
+  };
+
   // Save new or existing call sheet
   const handleSave = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -256,13 +269,7 @@ export default function CallSheetEditorPage() {
         createCallSheet(sheet);
       }
 
-      // Return to dashboard and select saved sheet
-      navigate("/", {
-        replace: true,
-        state: {
-          selectedId: sheet.id,
-        },
-      });
+      returnFromEditor(sheet.id);
     } catch {
       setError(
         "Unable to save the call sheet. Please try again."
@@ -272,12 +279,7 @@ export default function CallSheetEditorPage() {
 
   // Cancel changes
   const handleCancel = () => {
-    navigate("/", {
-      replace: true,
-      state: {
-        selectedId: id,
-      },
-    });
+    returnFromEditor(id);
   };
 
   return (
@@ -286,10 +288,10 @@ export default function CallSheetEditorPage() {
       <button
         type="button"
         onClick={handleCancel}
-        className="flex items-center gap-2 text-sm font-medium text-slate-600 transition-colors hover:text-[#904F7D]"
+        className="flex items-center gap-2 text-sm font-medium text-slate-600 transition-colors hover:text-[#904F7D] max-xl:min-h-11"
       >
         <ArrowLeft size={18} />
-        Back to call sheets
+        {returnToDetail ? "Back to call sheet" : "Back to call sheets"}
       </button>
 
       {/* Page Header */}
