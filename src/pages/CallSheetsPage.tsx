@@ -28,6 +28,7 @@ export default function CallSheetsPage() {
   );
 
   const [error, setError] = useState("");
+  const [isExporting, setIsExporting] = useState(false);
 
   // Handle storage loading failure
   if (sheets === null) {
@@ -102,6 +103,28 @@ export default function CallSheetsPage() {
       setError("");
     } catch {
       setError("Unable to delete the call sheet.");
+    }
+  };
+
+  // Export call sheet as PDF
+  const handleExport = async () => {
+    if (!selectedSheet || isExporting) return;
+
+    try {
+      setIsExporting(true);
+      setError("");
+
+      const { exportCallSheetPDF } = await import("../utils/export");
+
+      exportCallSheetPDF(selectedSheet);
+    } catch (error) {
+      console.error("PDF export failed:", error);
+
+      setError(
+        "Unable to export the call sheet. Please try again."
+      );
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -191,10 +214,23 @@ export default function CallSheetsPage() {
       {/* Right Section - Call Sheet Preview */}
       <div className="min-w-0 xl:sticky xl:top-8 xl:self-start">
         {selectedSheet ? (
-          <CallSheetPreview
-            data={selectedSheet}
-            onEdit={() => handleEdit(selectedSheet.id)}
-          />
+          <div className="space-y-3">
+            <CallSheetPreview
+              data={selectedSheet}
+              onEdit={() => handleEdit(selectedSheet.id)}
+              onExport={handleExport}
+            />
+
+            {/* Export Loading State */}
+            {isExporting && (
+              <p
+                role="status"
+                className="text-center text-sm font-medium text-[#904F7D]"
+              >
+                Generating PDF...
+              </p>
+            )}
+          </div>
         ) : (
           /* Empty Preview */
           <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center">
