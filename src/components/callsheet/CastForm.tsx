@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from "lucide-react";
-import type { Cast } from "../types";
+import type { Cast } from "../../types";
 
 interface Props {
   cast: Cast[];

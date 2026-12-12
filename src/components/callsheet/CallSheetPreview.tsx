@@ -1,6 +1,6 @@
 import { CalendarDays, MapPin, Clock, Users, Clapperboard } from "lucide-react";
-import type { CallSheet } from "../types";
-import { formatTime, sortByTime } from "../utils/time";
+import type { CallSheet } from "../../types";
+import { formatTime, sortByTime } from "../../utils/time";
 
 interface Props {
   data: CallSheet;

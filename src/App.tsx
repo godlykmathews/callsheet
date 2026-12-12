@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Clapperboard, Eye, Pencil } from "lucide-react";
 
-import ShootDetails from "./components/ShootDetails";
-import SceneForm from "./components/SceneForm";
-import CastForm from "./components/CastForm";
-import CallSheetPreview from "./components/CallSheetPreview";
+import ShootDetails from "./components/callsheet/ShootDetails";
+import SceneForm from "./components/callsheet/SceneForm";
+import CastForm from "./components/callsheet/CastForm";
+import CallSheetPreview from "./components/callsheet/CallSheetPreview";
 
 import { loadCallSheet, saveCallSheet } from "./utils/storage";
 import type { CallSheet } from "./types";
