@@ -1,6 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Check, FileQuestion } from "lucide-react";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
+
+import {
+  ArrowLeft,
+  Check,
+  FileQuestion,
+  Sparkles,
+  AlertCircle,
+} from "lucide-react";
 
 import ShootDetails from "../components/callsheet/ShootDetails";
 import SceneForm from "../components/callsheet/SceneForm";
@@ -28,22 +35,39 @@ const initialData: CallSheet = {
 
 export default function CallSheetEditorPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
 
   const isEditing = Boolean(id);
 
-  // Load existing call sheet or initialise an empty form
-  const [data, setData] = useState<CallSheet | null>(() => {
-    if (!id) return initialData;
+  // Get AI-generated data from navigation state
+  const generatedSheet = location.state?.generatedSheet as
+    | CallSheet
+    | undefined;
 
-    try {
-      return getCallSheetById(id) ?? null;
-    } catch {
-      return null;
+  const isAIGenerated = Boolean(generatedSheet) && !isEditing;
+
+  // Initialise form data
+  const [data, setData] = useState<CallSheet | null>(() => {
+    // Editing an existing call sheet
+    if (id) {
+      try {
+        return getCallSheetById(id) ?? null;
+      } catch {
+        return null;
+      }
     }
+
+    // AI-generated call sheet
+    if (generatedSheet) {
+      return generatedSheet;
+    }
+
+    // Manually created call sheet
+    return initialData;
   });
 
-  // Load cast directory from localStorage
+  // Load cast directory
   const [castMembers] = useState<CastMember[] | null>(() => {
     try {
       return getCastMembers();
@@ -54,7 +78,7 @@ export default function CallSheetEditorPage() {
 
   const [error, setError] = useState("");
 
-  // Handle invalid call sheet ID or storage failure
+  // Handle invalid ID or storage failure
   if (!data || !castMembers) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
@@ -88,6 +112,11 @@ export default function CallSheetEditorPage() {
     );
   }
 
+  // Check for unmatched AI-generated actors
+  const hasUnmatchedCast = data.cast.some(
+    (member) => !member.id
+  );
+
   // Update form data
   const updateData = (updates: Partial<CallSheet>) => {
     setData((prev) =>
@@ -97,7 +126,7 @@ export default function CallSheetEditorPage() {
     setError("");
   };
 
-  // Save new or existing call sheet
+  // Save call sheet
   const handleSave = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -120,7 +149,7 @@ export default function CallSheetEditorPage() {
       return;
     }
 
-    // Validate cast members
+    // Validate cast assignments
     const invalidCast = data.cast.some(
       (member) => !member.id || !member.callTime
     );
@@ -130,7 +159,7 @@ export default function CallSheetEditorPage() {
       return;
     }
 
-    // Prevent duplicate cast assignments
+    // Prevent duplicate actor assignments
     const castIds = data.cast.map((member) => member.id);
 
     if (new Set(castIds).size !== castIds.length) {
@@ -138,11 +167,12 @@ export default function CallSheetEditorPage() {
       return;
     }
 
-    // Prepare call sheet data
+    // Prepare final call sheet
     const sheet: CallSheet = {
       ...data,
       id: id ?? crypto.randomUUID(),
       location: data.location.trim(),
+
       scenes: data.scenes.map((scene) => ({
         ...scene,
         sceneNumber: scene.sceneNumber.trim(),
@@ -157,10 +187,12 @@ export default function CallSheetEditorPage() {
         createCallSheet(sheet);
       }
 
-      // Return to dashboard and select the saved sheet
+      // Return to dashboard and select saved sheet
       navigate("/", {
         replace: true,
-        state: { selectedId: sheet.id },
+        state: {
+          selectedId: sheet.id,
+        },
       });
     } catch {
       setError("Unable to save the call sheet. Please try again.");
@@ -171,7 +203,9 @@ export default function CallSheetEditorPage() {
   const handleCancel = () => {
     navigate("/", {
       replace: true,
-      state: { selectedId: id },
+      state: {
+        selectedId: id,
+      },
     });
   };
 
@@ -212,12 +246,39 @@ export default function CallSheetEditorPage() {
         </div>
       </div>
 
+      {/* AI Generated Notice */}
+      {isAIGenerated && (
+        <div className="rounded-xl border border-[#E8CFE1] bg-[#F8EFF5] p-4">
+          <div className="flex items-center gap-2 font-semibold text-[#904F7D]">
+            <Sparkles size={20} />
+            AI-generated call sheet
+          </div>
+
+          <p className="mt-1 text-sm text-slate-600">
+            Review the extracted details and make any corrections
+            before saving.
+          </p>
+
+          {hasUnmatchedCast && (
+            <div className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-700">
+              <AlertCircle size={18} className="shrink-0" />
+
+              <span>
+                Some actors could not be matched with your cast
+                directory. Please select the correct actors manually.
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Error Message */}
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600"
+          className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600"
         >
+          <AlertCircle size={18} className="shrink-0" />
           {error}
         </div>
       )}
@@ -237,13 +298,6 @@ export default function CallSheetEditorPage() {
           castMembers={castMembers}
           onChange={(cast) => updateData({ cast })}
         />
-
-        {castMembers.length === 0 && (
-          <p className="mt-3 text-center text-sm text-slate-500">
-            Add cast members from the Cast page before assigning them
-            to a call sheet.
-          </p>
-        )}
       </div>
 
       {/* Scenes */}
