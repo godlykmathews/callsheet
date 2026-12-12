@@ -19,7 +19,10 @@ import {
   updateCallSheet,
 } from "../utils/storage";
 
-import { getCastMembers } from "../utils/castStorage";
+import {
+  getCastMembers,
+  createCastMember,
+} from "../utils/castStorage";
 
 import type { CallSheet, CastMember } from "../types";
 
@@ -47,7 +50,7 @@ export default function CallSheetEditorPage() {
 
   const isAIGenerated = Boolean(generatedSheet) && !isEditing;
 
-  // Initialise form data
+  // Initialise call sheet data
   const [data, setData] = useState<CallSheet | null>(() => {
     // Editing an existing call sheet
     if (id) {
@@ -68,7 +71,9 @@ export default function CallSheetEditorPage() {
   });
 
   // Load cast directory
-  const [castMembers] = useState<CastMember[] | null>(() => {
+  const [castMembers, setCastMembers] = useState<
+    CastMember[] | null
+  >(() => {
     try {
       return getCastMembers();
     } catch {
@@ -114,7 +119,7 @@ export default function CallSheetEditorPage() {
 
   // Check for unmatched AI-generated actors
   const hasUnmatchedCast = data.cast.some(
-    (member) => !member.id
+    (member) => !member.id && Boolean(member.name)
   );
 
   // Update form data
@@ -126,12 +131,56 @@ export default function CallSheetEditorPage() {
     setError("");
   };
 
-  // Save call sheet
+  // Create a cast member directly from the editor
+  const handleCreateCastMember = (
+    name: string,
+    character: string
+  ): CastMember => {
+    const normalize = (value: string) =>
+      value.trim().toLowerCase();
+
+    // Get latest cast directory
+    const existingMembers = getCastMembers();
+
+    // Check whether the actor already exists
+    const existing = existingMembers.find(
+      (member) =>
+        normalize(member.name) === normalize(name) &&
+        normalize(member.character) === normalize(character)
+    );
+
+    // Reuse existing actor
+    if (existing) {
+      setCastMembers(existingMembers);
+      return existing;
+    }
+
+    // Create new actor
+    const newMember: CastMember = {
+      id: crypto.randomUUID(),
+      name: name.trim(),
+      character: character.trim(),
+    };
+
+    // Persist actor in localStorage
+    createCastMember(newMember);
+
+    // Update cast directory without refreshing
+    setCastMembers([newMember, ...existingMembers]);
+
+    return newMember;
+  };
+
+  // Save new or existing call sheet
   const handleSave = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     // Validate shoot details
-    if (!data.date || !data.location.trim() || !data.generalCallTime) {
+    if (
+      !data.date ||
+      !data.location.trim() ||
+      !data.generalCallTime
+    ) {
       setError("Please complete all shoot details.");
       return;
     }
@@ -149,13 +198,23 @@ export default function CallSheetEditorPage() {
       return;
     }
 
+    // Validate unmatched actors
+    if (hasUnmatchedCast) {
+      setError(
+        "Please match or add all actors to the cast directory before saving."
+      );
+      return;
+    }
+
     // Validate cast assignments
     const invalidCast = data.cast.some(
       (member) => !member.id || !member.callTime
     );
 
     if (invalidCast) {
-      setError("Please select an actor and enter their call time.");
+      setError(
+        "Please select an actor and enter their call time."
+      );
       return;
     }
 
@@ -163,20 +222,30 @@ export default function CallSheetEditorPage() {
     const castIds = data.cast.map((member) => member.id);
 
     if (new Set(castIds).size !== castIds.length) {
-      setError("The same actor cannot be assigned more than once.");
+      setError(
+        "The same actor cannot be assigned more than once."
+      );
       return;
     }
 
     // Prepare final call sheet
     const sheet: CallSheet = {
       ...data,
+
       id: id ?? crypto.randomUUID(),
+
       location: data.location.trim(),
 
       scenes: data.scenes.map((scene) => ({
         ...scene,
         sceneNumber: scene.sceneNumber.trim(),
         description: scene.description.trim(),
+      })),
+
+      cast: data.cast.map((member) => ({
+        ...member,
+        name: member.name.trim(),
+        character: member.character.trim(),
       })),
     };
 
@@ -195,7 +264,9 @@ export default function CallSheetEditorPage() {
         },
       });
     } catch {
-      setError("Unable to save the call sheet. Please try again.");
+      setError(
+        "Unable to save the call sheet. Please try again."
+      );
     }
   };
 
@@ -228,6 +299,7 @@ export default function CallSheetEditorPage() {
         </h1>
 
         <div className="flex items-center gap-3">
+          {/* Cancel Button */}
           <button
             type="button"
             onClick={handleCancel}
@@ -236,6 +308,7 @@ export default function CallSheetEditorPage() {
             Cancel
           </button>
 
+          {/* Save Button */}
           <button
             type="submit"
             className="flex items-center gap-2 rounded-xl bg-[#904F7D] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#783F69]"
@@ -259,13 +332,18 @@ export default function CallSheetEditorPage() {
             before saving.
           </p>
 
+          {/* Unmatched Cast Warning */}
           {hasUnmatchedCast && (
             <div className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-700">
-              <AlertCircle size={18} className="shrink-0" />
+              <AlertCircle
+                size={18}
+                className="shrink-0"
+              />
 
               <span>
                 Some actors could not be matched with your cast
-                directory. Please select the correct actors manually.
+                directory. Select an existing actor or add them
+                directly below.
               </span>
             </div>
           )}
@@ -278,7 +356,11 @@ export default function CallSheetEditorPage() {
           role="alert"
           className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600"
         >
-          <AlertCircle size={18} className="shrink-0" />
+          <AlertCircle
+            size={18}
+            className="shrink-0"
+          />
+
           {error}
         </div>
       )}
@@ -297,6 +379,7 @@ export default function CallSheetEditorPage() {
           cast={data.cast}
           castMembers={castMembers}
           onChange={(cast) => updateData({ cast })}
+          onCreateMember={handleCreateCastMember}
         />
       </div>
 

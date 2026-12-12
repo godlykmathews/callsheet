@@ -1,4 +1,13 @@
-import { Plus, Trash2, Users, AlertCircle } from "lucide-react";
+import { useState } from "react";
+
+import {
+  Plus,
+  Trash2,
+  Users,
+  AlertCircle,
+  UserPlus,
+  Check,
+} from "lucide-react";
 
 import type { Cast, CastMember } from "../../types";
 
@@ -6,17 +15,29 @@ interface Props {
   cast: Cast[];
   castMembers: CastMember[];
   onChange: (cast: Cast[]) => void;
+  onCreateMember: (
+    name: string,
+    character: string
+  ) => CastMember;
+}
+
+interface NewActorForm {
+  index: number;
+  name: string;
+  character: string;
 }
 
 export default function CastForm({
   cast,
   castMembers,
   onChange,
+  onCreateMember,
 }: Props) {
-  // Check whether more actors are available
-  const availableActors = castMembers.filter(
-    (actor) => !cast.some((member) => member.id === actor.id)
+  const [newActor, setNewActor] = useState<NewActorForm | null>(
+    null
   );
+
+  const [error, setError] = useState("");
 
   // Add empty cast row
   const addCast = () => {
@@ -30,20 +51,14 @@ export default function CastForm({
     onChange([...cast, newCast]);
   };
 
-  // Select actor from cast directory
-  const selectCast = (index: number, id: string) => {
-    const selected = castMembers.find(
-      (member) => member.id === id
-    );
-
-    if (!selected) return;
-
+  // Assign actor to a row
+  const assignActor = (index: number, actor: CastMember) => {
     const updatedCast = cast.map((member, i) =>
       i === index
         ? {
-            id: selected.id,
-            name: selected.name,
-            character: selected.character,
+            id: actor.id,
+            name: actor.name,
+            character: actor.character,
             callTime: member.callTime,
           }
         : member
@@ -52,7 +67,23 @@ export default function CastForm({
     onChange(updatedCast);
   };
 
-  // Update individual reporting time
+  // Select existing actor
+  const selectCast = (index: number, id: string) => {
+    const selected = castMembers.find(
+      (member) => member.id === id
+    );
+
+    if (!selected) return;
+
+    assignActor(index, selected);
+
+    if (newActor?.index === index) {
+      setNewActor(null);
+      setError("");
+    }
+  };
+
+  // Update individual call time
   const updateCallTime = (index: number, time: string) => {
     const updatedCast = cast.map((member, i) =>
       i === index
@@ -66,9 +97,68 @@ export default function CastForm({
     onChange(updatedCast);
   };
 
-  // Remove actor from the current call sheet
+  // Remove cast assignment
   const removeCast = (index: number) => {
     onChange(cast.filter((_, i) => i !== index));
+
+    setNewActor(null);
+    setError("");
+  };
+
+  // Open inline actor creation form
+  const openNewActorForm = (index: number) => {
+    const member = cast[index];
+
+    if (!member) return;
+
+    setNewActor({
+      index,
+      name: member.name,
+      character: member.character,
+    });
+
+    setError("");
+  };
+
+  // Close inline form
+  const closeNewActorForm = () => {
+    setNewActor(null);
+    setError("");
+  };
+
+  // Save actor to directory and assign to call sheet
+  const handleAddActor = () => {
+    if (!newActor) return;
+
+    const { index, name, character } = newActor;
+
+    if (!name.trim() || !character.trim()) {
+      setError("Actor name and character are required.");
+      return;
+    }
+
+    try {
+      const createdMember = onCreateMember(
+        name.trim(),
+        character.trim()
+      );
+
+      const alreadyAssigned = cast.some(
+        (member, i) =>
+          member.id === createdMember.id && i !== index
+      );
+
+      if (alreadyAssigned) {
+        setError("This actor is already assigned to the call sheet.");
+        return;
+      }
+
+      assignActor(index, createdMember);
+
+      closeNewActorForm();
+    } catch {
+      setError("Unable to add actor to the cast directory.");
+    }
   };
 
   return (
@@ -90,42 +180,28 @@ export default function CastForm({
         <button
           type="button"
           onClick={addCast}
-          disabled={
-            availableActors.length === 0 ||
-            cast.length >= castMembers.length
-          }
-          className="flex items-center gap-2 rounded-lg bg-[#F8EFF5] px-4 py-2 text-sm font-semibold text-[#904F7D] transition-colors hover:bg-[#F3E4EF] disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex items-center gap-2 rounded-lg bg-[#F8EFF5] px-4 py-2 text-sm font-semibold text-[#904F7D] transition-colors hover:bg-[#F3E4EF]"
         >
           <Plus size={18} />
           Add cast
         </button>
       </div>
 
-      {/* Empty Cast Directory */}
-      {castMembers.length === 0 && (
-        <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 px-5 py-8 text-center">
+      {/* Empty State */}
+      {cast.length === 0 && (
+        <div className="rounded-xl border border-dashed border-gray-200 px-5 py-8 text-center">
           <Users
-            size={32}
+            size={30}
             strokeWidth={1.5}
             className="mx-auto mb-3 text-slate-400"
           />
 
-          <p className="font-medium text-slate-700">
-            Your cast directory is empty
-          </p>
-
-          <p className="mt-1 text-sm text-slate-500">
-            Add actors from the Cast page before assigning them
-            to a call sheet.
-          </p>
-        </div>
-      )}
-
-      {/* No Cast Assigned */}
-      {cast.length === 0 && castMembers.length > 0 && (
-        <div className="rounded-xl border border-dashed border-gray-200 px-5 py-8 text-center">
           <p className="text-sm text-slate-500">
             No cast members assigned.
+          </p>
+
+          <p className="mt-1 text-xs text-slate-400">
+            Select an existing actor or add a new one.
           </p>
         </div>
       )}
@@ -144,10 +220,12 @@ export default function CastForm({
       {cast.map((member, index) => {
         const isUnmatched = !member.id && Boolean(member.name);
 
+        const isAddingActor = newActor?.index === index;
+
         return (
           <div
-            key={`${member.id || "unmatched"}-${index}`}
-            className="space-y-2 border-b border-gray-100 pb-4 last:border-0 last:pb-0"
+            key={`${member.id || "new"}-${index}`}
+            className="space-y-3 border-b border-gray-100 pb-5 last:border-0 last:pb-0"
           >
             <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-[2fr_1.5fr_1fr_40px]">
               {/* Actor Dropdown */}
@@ -175,7 +253,7 @@ export default function CastForm({
                 >
                   <option value="" disabled>
                     {member.name
-                      ? `${member.name} (Select matching actor)`
+                      ? `${member.name} (Not matched)`
                       : "Select actor"}
                   </option>
 
@@ -233,15 +311,15 @@ export default function CastForm({
                   onChange={(e) =>
                     updateCallTime(index, e.target.value)
                   }
-                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-[#1C2D40] outline-none transition-colors focus:border-[#904F7D] focus:ring-1 focus:ring-[#904F7D]"
+                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-3 outline-none transition-colors focus:border-[#904F7D] focus:ring-1 focus:ring-[#904F7D]"
                   required
                 />
               </div>
 
-              {/* Remove Cast Member */}
+              {/* Remove Button */}
               <button
                 type="button"
-                aria-label={`Remove ${member.name || "cast member"}`}
+                aria-label={`Remove ${member.name || "actor"}`}
                 onClick={() => removeCast(index)}
                 className="flex items-center justify-center gap-2 rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-500"
               >
@@ -253,16 +331,141 @@ export default function CastForm({
               </button>
             </div>
 
-            {/* Unmatched AI Actor Warning */}
-            {isUnmatched && (
-              <div className="flex items-start gap-2 text-xs text-amber-700">
-                <AlertCircle size={15} className="shrink-0" />
+            {/* Unmatched Actor / Add New Actor */}
+            {!member.id && !isAddingActor && (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {isUnmatched && (
+                  <div className="flex items-center gap-2 text-sm text-amber-700">
+                    <AlertCircle size={16} />
+                    <span>
+                      {member.name} was not matched in your cast
+                      directory.
+                    </span>
+                  </div>
+                )}
 
-                <span>
-                  Could not match "{member.name}" with your cast
-                  directory. Select the correct actor or remove this
-                  entry.
-                </span>
+                <button
+                  type="button"
+                  onClick={() => openNewActorForm(index)}
+                  className="flex items-center gap-2 rounded-lg bg-[#F8EFF5] px-3 py-2 text-sm font-semibold text-[#904F7D] transition-colors hover:bg-[#F3E4EF]"
+                >
+                  <UserPlus size={17} />
+                  {isUnmatched
+                    ? "Add to cast"
+                    : "Add new actor"}
+                </button>
+              </div>
+            )}
+
+            {/* Inline Actor Creation */}
+            {newActor && isAddingActor && (
+              <div
+                className="space-y-4 rounded-xl border border-[#E8CFE1] bg-[#F8EFF5] p-5"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddActor();
+                  }
+
+                  if (e.key === "Escape") {
+                    closeNewActorForm();
+                  }
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <UserPlus
+                    size={20}
+                    className="text-[#904F7D]"
+                  />
+
+                  <h3 className="font-semibold text-[#1C2D40]">
+                    Add to cast directory
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {/* Actor Name */}
+                  <div className="space-y-2">
+                    <label
+                      htmlFor={`newActorName-${index}`}
+                      className="block text-sm font-medium text-slate-600"
+                    >
+                      Actor name
+                    </label>
+
+                    <input
+                      id={`newActorName-${index}`}
+                      type="text"
+                      value={newActor.name}
+                      placeholder="Enter actor name"
+                      onChange={(e) => {
+                        setNewActor({
+                          ...newActor,
+                          name: e.target.value,
+                        });
+
+                        setError("");
+                      }}
+                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-3 outline-none focus:border-[#904F7D] focus:ring-1 focus:ring-[#904F7D]"
+                    />
+                  </div>
+
+                  {/* Character Name */}
+                  <div className="space-y-2">
+                    <label
+                      htmlFor={`newCharacter-${index}`}
+                      className="block text-sm font-medium text-slate-600"
+                    >
+                      Character
+                    </label>
+
+                    <input
+                      id={`newCharacter-${index}`}
+                      type="text"
+                      value={newActor.character}
+                      placeholder="Enter character name"
+                      onChange={(e) => {
+                        setNewActor({
+                          ...newActor,
+                          character: e.target.value,
+                        });
+
+                        setError("");
+                      }}
+                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-3 outline-none focus:border-[#904F7D] focus:ring-1 focus:ring-[#904F7D]"
+                    />
+                  </div>
+                </div>
+
+                {/* Error Message */}
+                {error && (
+                  <p
+                    role="alert"
+                    className="text-sm text-red-600"
+                  >
+                    {error}
+                  </p>
+                )}
+
+                {/* Actions */}
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleAddActor}
+                    className="flex items-center gap-2 rounded-lg bg-[#904F7D] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#783F69]"
+                  >
+                    <Check size={17} />
+                    Save and assign
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={closeNewActorForm}
+                    className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-gray-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
             )}
           </div>
