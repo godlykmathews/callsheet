@@ -10,13 +10,15 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<AppLayout />}>
-          <Route
-            path="/"
-            element={<CallSheetsPage />}
-          />
+          <Route path="/" element={<CallSheetsPage />} />
 
           <Route
             path="/callsheets/new"
+            element={<CallSheetEditorPage />}
+          />
+
+          <Route
+            path="/callsheets/:id/edit"
             element={<CallSheetEditorPage />}
           />
 

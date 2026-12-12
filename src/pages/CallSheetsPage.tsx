@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Plus, Files } from "lucide-react";
 
 import CallSheetCard from "../components/callsheet/CallSheetCard";
 import CallSheetPreview from "../components/callsheet/CallSheetPreview";
 
 import { getCallSheets, saveCallSheets } from "../utils/storage";
+
 import type { CallSheet } from "../types";
 
 export default function CallSheetsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Load call sheets from localStorage
   const [sheets, setSheets] = useState<CallSheet[] | null>(() => {
@@ -20,8 +22,9 @@ export default function CallSheetsPage() {
     }
   });
 
+  // Restore selected sheet after creating or editing
   const [selectedId, setSelectedId] = useState<string | undefined>(
-    sheets?.[0]?.id
+    location.state?.selectedId ?? sheets?.[0]?.id
   );
 
   const [error, setError] = useState("");
@@ -29,8 +32,12 @@ export default function CallSheetsPage() {
   // Handle storage loading failure
   if (sheets === null) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-600">
-        Unable to load saved call sheets. Please check your browser storage.
+      <div
+        role="alert"
+        className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-600"
+      >
+        Unable to load saved call sheets. Please check your browser
+        storage.
       </div>
     );
   }
@@ -42,6 +49,11 @@ export default function CallSheetsPage() {
   // Create new call sheet
   const handleCreate = () => {
     navigate("/callsheets/new");
+  };
+
+  // Edit existing call sheet
+  const handleEdit = (id: string) => {
+    navigate(`/callsheets/${id}/edit`);
   };
 
   // Duplicate call sheet
@@ -59,6 +71,7 @@ export default function CallSheetsPage() {
 
     try {
       saveCallSheets(updatedSheets);
+
       setSheets(updatedSheets);
       setSelectedId(duplicate.id);
       setError("");
@@ -79,6 +92,7 @@ export default function CallSheetsPage() {
 
     try {
       saveCallSheets(updatedSheets);
+
       setSheets(updatedSheets);
 
       if (selectedSheet?.id === id) {
@@ -145,7 +159,7 @@ export default function CallSheetsPage() {
               <button
                 type="button"
                 onClick={handleCreate}
-                className="mt-2 flex items-center gap-2 rounded-xl bg-[#904F7D] px-5 py-3 text-sm font-semibold text-white hover:bg-[#783F69]"
+                className="mt-2 flex items-center gap-2 rounded-xl bg-[#904F7D] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#783F69]"
               >
                 <Plus size={18} />
                 Create call sheet
@@ -177,7 +191,10 @@ export default function CallSheetsPage() {
       {/* Right Section - Call Sheet Preview */}
       <div className="min-w-0 xl:sticky xl:top-8 xl:self-start">
         {selectedSheet ? (
-          <CallSheetPreview data={selectedSheet} />
+          <CallSheetPreview
+            data={selectedSheet}
+            onEdit={() => handleEdit(selectedSheet.id)}
+          />
         ) : (
           /* Empty Preview */
           <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center">

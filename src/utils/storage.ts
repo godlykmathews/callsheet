@@ -26,3 +26,29 @@ export const createCallSheet = (sheet: CallSheet): void => {
 
   saveCallSheets([sheet, ...sheets]);
 };
+
+export const getCallSheetById = (
+  id: string
+): CallSheet | undefined => {
+  const sheets = getCallSheets();
+
+  return sheets.find((sheet) => sheet.id === id);
+};
+
+export const updateCallSheet = (updatedSheet: CallSheet): void => {
+  const sheets = getCallSheets();
+
+  const exists = sheets.some(
+    (sheet) => sheet.id === updatedSheet.id
+  );
+
+  if (!exists) {
+    throw new Error("Call sheet not found");
+  }
+
+  const updatedSheets = sheets.map((sheet) =>
+    sheet.id === updatedSheet.id ? updatedSheet : sheet
+  );
+
+  saveCallSheets(updatedSheets);
+};
