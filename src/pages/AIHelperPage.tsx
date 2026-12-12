@@ -38,16 +38,7 @@ export default function AIHelperPage() {
           id="sceneList"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={`17 Jan 2027, Canal House, Kottayam
-General call at 6:30 AM
-
-7:15 AM - Scene 8 - Leela finds the letter
-9:30 AM - Scene 3A - Packing the bag
-1:15 PM - Scene 11 - Leaving the house
-
-Cast:
-Maya Nair as Leela - 5:45 AM
-Arun Das as Ravi - 6:00 AM`}
+          placeholder={`Type in simple english...`}
           className="min-h-[350px] w-full resize-y rounded-xl border border-gray-300 bg-white p-5 text-base leading-7 text-[#1C2D40] outline-none transition-colors placeholder:text-slate-400 focus:border-[#904F7D] focus:ring-1 focus:ring-[#904F7D] md:min-h-[50vh]"
         />
 
