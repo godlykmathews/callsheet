@@ -6,16 +6,17 @@ import ShootDetails from "../components/callsheet/ShootDetails";
 import SceneForm from "../components/callsheet/SceneForm";
 import CastForm from "../components/callsheet/CastForm";
 
-import { mockCast } from "../data/mockData";
-
 import {
   createCallSheet,
   getCallSheetById,
   updateCallSheet,
 } from "../utils/storage";
 
-import type { CallSheet } from "../types";
+import { getCastMembers } from "../utils/castStorage";
 
+import type { CallSheet, CastMember } from "../types";
+
+// Initial empty call sheet
 const initialData: CallSheet = {
   id: "",
   date: "",
@@ -42,10 +43,19 @@ export default function CallSheetEditorPage() {
     }
   });
 
+  // Load cast directory from localStorage
+  const [castMembers] = useState<CastMember[] | null>(() => {
+    try {
+      return getCastMembers();
+    } catch {
+      return null;
+    }
+  });
+
   const [error, setError] = useState("");
 
-  // Handle invalid ID or storage failure
-  if (!data) {
+  // Handle invalid call sheet ID or storage failure
+  if (!data || !castMembers) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
         <div className="rounded-full bg-[#F8EFF5] p-5">
@@ -57,17 +67,19 @@ export default function CallSheetEditorPage() {
         </div>
 
         <h1 className="text-2xl font-bold text-[#1C2D40]">
-          Call sheet unavailable
+          Unable to load data
         </h1>
 
         <p className="text-sm text-slate-500">
-          This call sheet could not be found or loaded.
+          {!castMembers
+            ? "The cast directory could not be loaded."
+            : "This call sheet could not be found or loaded."}
         </p>
 
         <button
           type="button"
           onClick={() => navigate("/")}
-          className="flex items-center gap-2 rounded-xl bg-[#904F7D] px-5 py-3 text-sm font-semibold text-white hover:bg-[#783F69]"
+          className="flex items-center gap-2 rounded-xl bg-[#904F7D] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#783F69]"
         >
           <ArrowLeft size={18} />
           Back to call sheets
@@ -89,14 +101,18 @@ export default function CallSheetEditorPage() {
   const handleSave = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!data.location.trim()) {
-      setError("Please enter a valid location.");
+    // Validate shoot details
+    if (!data.date || !data.location.trim() || !data.generalCallTime) {
+      setError("Please complete all shoot details.");
       return;
     }
 
+    // Validate scenes
     const invalidScene = data.scenes.some(
       (scene) =>
-        !scene.sceneNumber.trim() || !scene.description.trim()
+        !scene.sceneNumber.trim() ||
+        !scene.description.trim() ||
+        !scene.time
     );
 
     if (invalidScene) {
@@ -104,10 +120,34 @@ export default function CallSheetEditorPage() {
       return;
     }
 
+    // Validate cast members
+    const invalidCast = data.cast.some(
+      (member) => !member.id || !member.callTime
+    );
+
+    if (invalidCast) {
+      setError("Please select an actor and enter their call time.");
+      return;
+    }
+
+    // Prevent duplicate cast assignments
+    const castIds = data.cast.map((member) => member.id);
+
+    if (new Set(castIds).size !== castIds.length) {
+      setError("The same actor cannot be assigned more than once.");
+      return;
+    }
+
+    // Prepare call sheet data
     const sheet: CallSheet = {
       ...data,
       id: id ?? crypto.randomUUID(),
       location: data.location.trim(),
+      scenes: data.scenes.map((scene) => ({
+        ...scene,
+        sceneNumber: scene.sceneNumber.trim(),
+        description: scene.description.trim(),
+      })),
     };
 
     try {
@@ -117,6 +157,7 @@ export default function CallSheetEditorPage() {
         createCallSheet(sheet);
       }
 
+      // Return to dashboard and select the saved sheet
       navigate("/", {
         replace: true,
         state: { selectedId: sheet.id },
@@ -193,9 +234,16 @@ export default function CallSheetEditorPage() {
       <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
         <CastForm
           cast={data.cast}
-          castMembers={mockCast}
+          castMembers={castMembers}
           onChange={(cast) => updateData({ cast })}
         />
+
+        {castMembers.length === 0 && (
+          <p className="mt-3 text-center text-sm text-slate-500">
+            Add cast members from the Cast page before assigning them
+            to a call sheet.
+          </p>
+        )}
       </div>
 
       {/* Scenes */}
