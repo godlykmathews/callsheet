@@ -1,4 +1,4 @@
-import type { CallSheet } from "../types";
+import type { CallSheet } from "../../types";
 
 type ShootDetailsData = Pick<
   CallSheet,

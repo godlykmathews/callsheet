@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from "lucide-react";
-import type { Scene } from "../types";
+import type { Scene } from "../../types";
 
 interface Props {
   scenes: Scene[];
