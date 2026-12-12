@@ -4,13 +4,17 @@ import AppLayout from "./components/layout/AppLayout";
 
 import CallSheetsPage from "./pages/CallSheetsPage";
 import CallSheetEditorPage from "./pages/CallSheetEditorPage";
+import CastPage from "./pages/CastPage";
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<CallSheetsPage />} />
+          <Route
+            path="/"
+            element={<CallSheetsPage />}
+          />
 
           <Route
             path="/callsheets/new"
@@ -24,7 +28,7 @@ export default function App() {
 
           <Route
             path="/cast"
-            element={<h1 className="text-3xl font-bold">Cast</h1>}
+            element={<CastPage />}
           />
 
           <Route
